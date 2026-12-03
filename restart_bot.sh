@@ -9,6 +9,17 @@ LOG_FILE="$PROJECT_DIR/data/bot.log"
 
 mkdir -p "$PROJECT_DIR/data"
 
+# на этой машине системный прокси (GNOME/v2rayN) иногда отдаётся как "socks://", а не
+# "socks5://" — httpx такую схему не признаёт и падает при старте. Чиним только тут,
+# в лаунчере, а не в коде бота — это локальная особенность окружения, а не баг кода.
+for var in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy; do
+    val="${!var:-}"
+    if [[ "$val" == socks://* ]]; then
+        export "$var=${val/socks:\/\//socks5://}"
+        echo "Поправил схему прокси в \$$var: $val -> ${!var}"
+    fi
+done
+
 if [ -f "$PID_FILE" ]; then
     OLD_PID="$(cat "$PID_FILE")"
     if kill -0 "$OLD_PID" 2>/dev/null; then
